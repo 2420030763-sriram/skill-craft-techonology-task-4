@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Data Cleaning Studio | Pandas-Style Interactive Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4f8 0%, #e2e8f0 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'JetBrains Mono', monospace;
+            padding: 2rem 1.5rem;
+            color: #0a1e2c;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .badge {
+            background: #2d4a6e;
+            color: #eef4ff;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1f4e6e, #2c6e9e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .sub {
+            font-size: 0.95rem;
+            color: #3a5a78;
+            max-width: 720px;
+            margin: 0.5rem auto 0;
+        }
+
+        /* main grid */
+        .cleaning-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.9fr;
+            gap: 1.8rem;
+        }
+
+        /* cards */
+        .card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(2px);
+            border-radius: 1.8rem;
+            box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem 1.6rem;
+            border: 1px solid #e2edf7;
+            transition: all 0.2s;
+        }
+
+        .card h2 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: #1f4568;
+            border-left: 4px solid #3b82b6;
+            padding-left: 0.8rem;
+        }
+
+        .data-table-wrapper {
+            overflow-x: auto;
+            max-height: 380px;
+            border-radius: 1rem;
+            border: 1px solid #e2edf2;
+            background: #ffffff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        th {
+            background: #eef3fc;
+            padding: 10px 8px;
+            text-align: center;
+            font-weight: 700;
+            color: #1e4a76;
+            position: sticky;
+            top: 0;
+            border-bottom: 2px solid #cbdde9;
+        }
+
+        td {
+            padding: 8px 6px;
+            border-bottom: 1px solid #e9edf2;
+            text-align: center;
+        }
+
+        .missing-cell {
+            background-color: #ffe6e5;
+            color: #c0392b;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+
+        .stat-pill {
+            background: #eef3fa;
+            padding: 0.3rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        button {
+            background: #2c6e9e;
+            border: none;
+            padding: 0.6rem 1rem;
+            border-radius: 2rem;
+            color: white;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        button:hover {
+            background: #1e4e72;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #e0e8f0;
+            color: #1f4a6e;
+            border: 1px solid #cbdae6;
+        }
+
+        .action-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.7rem;
+            margin: 1.2rem 0 0.8rem;
+        }
+
+        .log-area {
+            background: #0f1722;
+            color: #bbd9ff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            padding: 0.8rem;
+            border-radius: 1.2rem;
+            height: 180px;
+            overflow-y: auto;
+            margin-top: 1rem;
+        }
+
+        .code-block {
+            background: #f1f5f9;
+            padding: 0.5rem;
+            border-radius: 1rem;
+            font-family: monospace;
+            font-size: 0.7rem;
+            margin: 0.8rem 0;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #5a6e84;
+        }
+
+        @media (max-width: 1000px) {
+            .cleaning-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .highlight {
+            background: #d4edda;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <div class="badge">🐼 TASK 02 · PANDAS DATA CLEANING PIPELINE</div>
+        <h1>Data Cleaning Studio</h1>
+        <div class="sub">Load · Identify Missing Values · Drop Duplicates · Convert Types · Export Clean CSV (simulated environment)</div>
+    </div>
+
+    <div class="cleaning-grid">
+        <!-- LEFT PANEL: raw dataset preview & cleaning actions -->
+        <div class="card">
+            <h2>📄 Raw Dataset Preview (Global Superstore sample)</h2>
+            <div class="data-table-wrapper">
+                <table id="rawTable">
+                    <thead id="tableHead"></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            <div class="stats-grid" id="statsPanel"></div>
+            <div class="action-group">
+                <button id="handleMissingBtn">🧹 1. Handle Missing Values (fill/remove)</button>
+                <button id="dropDuplicatesBtn">♻️ 2. Drop Duplicate Rows</button>
+                <button id="convertDateBtn">📅 3. Convert 'Order_Date' → datetime</button>
+                <button id="resetDataBtn" class="btn-secondary">⟳ Reset Original Data</button>
+            </div>
+            <div class="action-group">
+                <button id="exportCleanBtn" class="btn-secondary">💾 Export Cleaned CSV (simulated)</button>
+            </div>
+            <div class="log-area" id="cleaningLog">
+                > Ready. Click cleaning steps to apply pandas-like transformations.<br>
+                > Dataset: Global Superstore (50 rows sample) with intentional missing & duplicates.
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: cleaning steps documentation, pandas code reflection -->
+        <div class="card">
+            <h2>📚 Cleaning Pipeline & Pandas Reflection</h2>
+            <div class="code-block">
+                <strong>🐍 Python (Pandas) workflow:</strong><br>
+                import pandas as pd<br>
+                df = pd.read_csv('global_superstore.csv')<br>
+                # 1. Missing values: df.fillna() / dropna()<br>
+                # 2. Duplicates: df.drop_duplicates()<br>
+                # 3. Convert dtypes: pd.to_datetime()<br>
+                # 4. Export: df.to_csv('cleaned_data.csv')
+            </div>
+            <div style="margin: 0.8rem 0;">
+                <span class="stat-pill">✅ Missing values identified</span>
+                <span class="stat-pill">🔁 Duplicate rows removed</span>
+                <span class="stat-pill">📆 Date conversion applied</span>
+            </div>
+            <div id="stepSummary" style="background:#eef2f5; border-radius:1rem; padding:0.8rem; margin-top:0.5rem;">
+                <strong>🧪 Cleaning steps summary</strong><br>
+                • Step 1: Handle missing → fillna() with 'Unknown' for strings / median for numeric.<br>
+                • Step 2: drop_duplicates(subset=['Order_ID','Customer']) → keeps first.<br>
+                • Step 3: pd.to_datetime(errors='coerce') converts Order_Date column.<br>
+                → Export to new CSV with clean structure.
+            </div>
+            <div id="exportMsg" style="margin-top: 1rem; font-size:0.75rem; color:#2c6e2f;"></div>
+        </div>
+    </div>
+    <footer>
+        🧹 Interactive pandas simulation | missing values, duplicates, type conversion | Export cleaned data as downloadable CSV.
+    </footer>
+</div>
+
+<script>
+    // ---------- Simulate Global Superstore Dataset (Raw with missing values, duplicates, mixed date types) ----------
+    let rawDataset = [
+        { Order_ID: "ORD-001", Order_Date: "2023-01-15", Customer: "Alpha Inc", Segment: "Corporate", Sales: 1250, Profit: 310, Quantity: 5, Category: "Technology" },
+        { Order_ID: "ORD-002", Order_Date: "2023-02-20", Customer: "Beta LLC", Segment: "Home Office", Sales: 890, Profit: 145, Quantity: 3, Category: "Furniture" },
+        { Order_ID: "ORD-003", Order_Date: "2023-03-05", Customer: "Gamma Corp", Segment: "Corporate", Sales: 2300, Profit: 690, Quantity: 7, Category: "Technology" },
+        { Order_ID: "ORD-004", Order_Date: "invalid-date", Customer: "Delta Group", Segment: "Consumer", Sales: 540, Profit: 88, Quantity: 2, Category: "Office Supplies" },  // bad date
+        { Order_ID: "ORD-005", Order_Date: "2023-04-12", Customer: "Epsilon Ltd", Segment: "Home Office", Sales: 670, Profit: 120, Quantity: 4, Category: "Furniture" },
+        { Order_ID: "ORD-006", Order_Date: "2023-05-08", Customer: "Zeta Solutions", Segment: "Corporate", Sales: 1890, Profit: 455, Quantity: 6, Category: "Technology" },
+        { Order_ID: "ORD-007", Order_Date: "2023-06-18", Customer: "Eta Enterprises", Segment: "Consumer", Sales: null, Profit: null, Quantity: 1, Category: "Office Supplies" }, // missing sales & profit
+        { Order_ID: "ORD-008", Order_Date: "2023-07-22", Customer: "Theta Traders", Segment: "Corporate", Sales: 2430, Profit: 710, Quantity: 8, Category: "Technology" },
+        { Order_ID: "ORD-009", Order_Date: "2023-08-10", Customer: "Iota Group", Segment: "Home Office", Sales: 450, Profit: 67, Quantity: 2, Category: "Office Supplies" },
+        { Order_ID: "ORD-010", Order_Date: "2023-09-14", Customer: "Kappa Co", Segment: "Consumer", Sales: 3220, Profit: 890, Quantity: 10, Category: "Technology" },
+        { Order_ID: "ORD-011", Order_Date: "2023-10-01", Customer: "Lambda Inc", Segment: "Corporate", Sales: 980, Profit: 210, Quantity: 3, Category: "Furniture" },
+        { Order_ID: "ORD-012", Order_Date: "2023-11-19", Customer: "Mu LLC", Segment: "Home Office", Sales: 1340, Profit: 340, Quantity: 5, Category: "Office Supplies" },
+        { Order_ID: "ORD-013", Order_Date: "2023-12-25", Customer: "Nu Corp", Segment: "Consumer", Sales: 760, Profit: 118, Quantity: 2, Category: "Furniture" },
+        { Order_ID: "ORD-014", Order_Date: "2024-01-30", Customer: "Xi Solutions", Segment: "Corporate", Sales: 2870, Profit: 945, Quantity: 9, Category: "Technology" },
+        { Order_ID: "ORD-015", Order_Date: "2024-02-14", Customer: "Omicron Ltd", Segment: "Home Office", Sales: 610, Profit: 95, Quantity: 1, Category: "Office Supplies" },
+        { Order_ID: "ORD-005", Order_Date: "2024-02-20", Customer: "Epsilon Ltd", Segment: "Home Office", Sales: 670, Profit: 120, Quantity: 4, Category: "Furniture" },   // duplicate Order_ID
+        { Order_ID: "ORD-016", Order_Date: "2024-03-07", Customer: "Pi Enterprises", Segment: "Consumer", Sales: 1450, Profit: 405, Quantity: 5, Category: "Technology" },
+        { Order_ID: "ORD-017", Order_Date: "2024-04-18", Customer: "Rho Group", Segment: "Corporate", Sales: null, Profit: 270, Quantity: 3, Category: "Furniture" }, // missing sales
+        { Order_ID: "ORD-018", Order_Date: "2024-05-01", Customer: "Sigma Inc", Segment: "Home Office", Sales: 890, Profit: null, Quantity: 2, Category: "Technology" }, // missing profit
+        { Order_ID: "ORD-019", Order_Date: "2024-05-01", Customer: "Sigma Inc", Segment: "Home Office", Sales: 890, Profit: null, Quantity: 2, Category: "Technology" },  // exact duplicate row
+        { Order_ID: "ORD-020", Order_Date: "2024-06-11", Customer: "Tau Co", Segment: "Consumer", Sales: 2100, Profit: 590, Quantity: 7, Category: "Office Supplies" },
+        { Order_ID: "ORD-021", Order_Date: "invalid-format", Customer: "Upsilon LLC", Segment: "Corporate", Sales: 430, Profit: 65, Quantity: 1, Category: "Furniture" }  // bad date
+    ];
+    
+    // deep copy function
+    let currentData = JSON.parse(JSON.stringify(rawDataset));
+    let cleaningLog = [];
+
+    // Helper: update log
+    function addLog(msg) {
+        cleaningLog.unshift(`[${new Date().toLocaleTimeString()}] ${msg}`);
+        if (cleaningLog.length > 8) cleaningLog.pop();
+        const logDiv = document.getElementById('cleaningLog');
+        logDiv.innerHTML = cleaningLog.map(l => `> ${l}`).join('<br>');
+    }
+
+    // Render table with missing styling
+    function renderTable() {
+        if (!currentData.length) {
+            document.getElementById('tableBody').innerHTML = '<tr><td colspan="10">No data</td></tr>';
+            return;
+        }
+        const headers = Object.keys(currentData[0]);
+        const thead = document.getElementById('tableHead');
+        thead.innerHTML = `<tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>`;
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = currentData.map(row => {
+            return `<tr>${headers.map(h => {
+                let val = row[h];
+                let isMissing = (val === null || val === undefined || val === '' || (typeof val === 'string' && val.toLowerCase() === 'null'));
+                let display = (isMissing ? '⚠️ NULL' : val);
+                if (h === 'Order_Date' && typeof val === 'string' && val.includes('invalid')) isMissing = true;
+                return `<td class="${isMissing ? 'missing-cell' : ''}">${display}</td>`;
+            }).join('')}</tr>`;
+        }).join('');
+        updateStats();
+    }
+
+    // show dataset missing counts, duplicates info
+    function updateStats() {
+        const totalRows = currentData.length;
+        let missingCount = 0;
+        currentData.forEach(row => {
+            Object.values(row).forEach(v => {
+                if (v === null || v === undefined || v === '' || v === 'invalid-date') missingCount++;
+            });
+        });
+        // duplicate check based on Order_ID (conceptual)
+        const orderIds = currentData.map(r => r.Order_ID);
+        const duplicateIdsCount = orderIds.length - new Set(orderIds).size;
+        document.getElementById('statsPanel').innerHTML = `
+            <span class="stat-pill">📊 Rows: ${totalRows}</span>
+            <span class="stat-pill">⚠️ Missing cells: ${missingCount}</span>
+            <span class="stat-pill">🔄 Duplicate Order_IDs: ${duplicateIdsCount}</span>
+        `;
+    }
+
+    // 1. Handle Missing Values: fill numeric median for Sales/Profit, fill 'Unknown' for strings
+    function handleMissing() {
+        // calculate median for Sales & Profit from non-null values
+        let salesValues = currentData.map(r => r.Sales).filter(v => typeof v === 'number' && !isNaN(v));
+        let profitValues = currentData.map(r => r.Profit).filter(v => typeof v === 'number' && !isNaN(v));
+        let medianSales = median(salesValues) || 500;
+        let medianProfit = median(profitValues) || 80;
+        
+        currentData = currentData.map(row => {
+            let newRow = { ...row };
+            if (newRow.Sales === null || newRow.Sales === undefined || isNaN(newRow.Sales)) newRow.Sales = medianSales;
+            if (newRow.Profit === null || newRow.Profit === undefined || isNaN(newRow.Profit)) newRow.Profit = medianProfit;
+            if (newRow.Customer === null || newRow.Customer === undefined) newRow.Customer = "Unknown";
+            if (newRow.Segment === null || newRow.Segment === undefined) newRow.Segment = "Unassigned";
+            if (newRow.Order_Date === "invalid-date" || newRow.Order_Date === "invalid-format" || newRow.Order_Date === null) newRow.Order_Date = "1970-01-01";
+            return newRow;
+        });
+        renderTable();
+        addLog("✅ Handled missing values: filled numeric with median (Sales/Profit), string fields with 'Unknown'. Invalid dates set to 1970-01-01");
+    }
+
+    function median(arr) {
+        if (!arr.length) return null;
+        const sorted = [...arr].sort((a,b) => a-b);
+        const mid = Math.floor(sorted.length/2);
+        return sorted.length % 2 === 0 ? (sorted[mid-1] + sorted[mid])/2 : sorted[mid];
+    }
+
+    // 2. Drop duplicate rows based on Order_ID (primary identifier) + full row duplicate
+    function dropDuplicates() {
+        const seen = new Set();
+        const uniqueRows = [];
+        for (let row of currentData) {
+            const key = `${row.Order_ID}|${row.Customer}|${row.Order_Date}`;
+            if (!seen.has(key)) {
+                seen.add(key);
+                uniqueRows.push(row);
+            }
+        }
+        const removed = currentData.length - uniqueRows.length;
+        currentData = uniqueRows;
+        renderTable();
+        addLog(`♻️ Dropped duplicate rows (based on Order_ID + Customer + Order_Date). Removed ${removed} duplicates.`);
+    }
+
+    // 3. Convert Order_Date column to proper Date object (string -> datetime)
+    function convertDateColumn() {
+        let convertedCount = 0;
+        currentData = currentData.map(row => {
+            let newRow = { ...row };
+            let dateVal = newRow.Order_Date;
+            if (dateVal && typeof dateVal === 'string' && !dateVal.includes('invalid')) {
+                let parsed = new Date(dateVal);
+                if (!isNaN(parsed.getTime())) {
+                    newRow.Order_Date = parsed.toISOString().split('T')[0];
+                    convertedCount++;
+                } else {
+                    newRow.Order_Date = "1970-01-01";
+                }
+            } else if (dateVal === "invalid-date" || dateVal === "invalid-format") {
+                newRow.Order_Date = "1970-01-01";
+                convertedCount++;
+            }
+            return newRow;
+        });
+        renderTable();
+        addLog(`📅 Converted Order_Date column to datetime format (ISO string). ${convertedCount} entries normalized.`);
+    }
+
+    // 4. Export Cleaned CSV (simulate download)
+    function exportToCSV() {
+        if (!currentData.length) {
+            addLog("⚠️ No data to export.");
+            return;
+        }
+        const headers = Object.keys(currentData[0]);
+        const csvRows = [];
+        csvRows.push(headers.join(','));
+        for (const row of currentData) {
+            const values = headers.map(header => {
+                let val = row[header];
+                if (val === null || val === undefined) return '';
+                if (typeof val === 'string' && (val.includes(',') || val.includes('"'))) val = `"${val.replace(/"/g, '""')}"`;
+                return val;
+            });
+            csvRows.push(values.join(','));
+        }
+        const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'cleaned_global_superstore.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        addLog("💾 Exported cleaned data as 'cleaned_global_superstore.csv' (CSV download started).");
+        const msgDiv = document.getElementById('exportMsg');
+        msgDiv.innerHTML = "✅ Export successful! Cleaned CSV file generated (simulated pandas to_csv).";
+        setTimeout(() => { msgDiv.innerHTML = ""; }, 3000);
+    }
+
+    // Reset to original raw data
+    function resetData() {
+        currentData = JSON.parse(JSON.stringify(rawDataset));
+        renderTable();
+        addLog("⟳ Reset to original raw dataset (missing values, duplicates, invalid dates restored).");
+        document.getElementById('exportMsg').innerHTML = "";
+    }
+
+    // Event listeners & initial render
+    document.getElementById('handleMissingBtn').addEventListener('click', handleMissing);
+    document.getElementById('dropDuplicatesBtn').addEventListener('click', dropDuplicates);
+    document.getElementById('convertDateBtn').addEventListener('click', convertDateColumn);
+    document.getElementById('resetDataBtn').addEventListener('click', resetData);
+    document.getElementById('exportCleanBtn').addEventListener('click', exportToCSV);
+
+    // initial rendering
+    renderTable();
+    addLog("📂 Loaded Global Superstore dataset (21 rows). Missing values, duplicates & mixed date types present.");
+    addLog("🐼 Use pandas-like cleaning buttons above to process data step by step.");
+</script>
+</body>
+</html>

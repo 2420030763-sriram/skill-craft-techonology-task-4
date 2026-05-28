@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Excel-Style Sales Dashboard | Superstore Analytics (All Years)</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eef2f5;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', sans-serif;
+            padding: 2rem 1.5rem;
+            color: #1a2c3e;
+        }
+
+        .dashboard-container {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .title-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e6f3f, #2b8c5e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .badge {
+            background: #1e3a2f;
+            color: #d4ecd9;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .sub {
+            color: #4a627a;
+            margin-top: 0.3rem;
+            font-size: 0.9rem;
+        }
+
+        /* kpi row */
+        .kpi-row {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1rem 1.6rem;
+            flex: 1;
+            min-width: 160px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e9f0;
+            transition: transform 0.1s;
+        }
+
+        .kpi-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #66809a;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #1f4f3a;
+            margin-top: 0.2rem;
+        }
+
+        /* filter bar */
+        .filter-bar {
+            background: #f8fafc;
+            border-radius: 1rem;
+            padding: 0.8rem 1.2rem;
+            margin-bottom: 1.8rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+            border: 1px solid #dfe6ef;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        select {
+            background: white;
+            border: 1px solid #cbd5e1;
+            padding: 0.4rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .refresh-btn {
+            background: #2b6e4e;
+            border: none;
+            padding: 0.4rem 1.2rem;
+            border-radius: 2rem;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .refresh-btn:hover {
+            background: #1e553b;
+        }
+
+        /* grid layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 1.8rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+            padding: 1.2rem 1.2rem 1.5rem;
+            border: 1px solid #e9edf2;
+        }
+
+        .card-full {
+            grid-column: span 2;
+        }
+
+        .card h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #2c4b35;
+            border-left: 4px solid #2b8c5e;
+            padding-left: 0.7rem;
+        }
+
+        .pivot-table-wrapper {
+            overflow-x: auto;
+            border-radius: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        th {
+            background: #eef3f0;
+            padding: 10px 12px;
+            text-align: center;
+            font-weight: 600;
+            color: #2a4b37;
+            border-bottom: 2px solid #d0dfd5;
+        }
+
+        td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .conditional-highlight {
+            font-weight: 700;
+            border-radius: 20px;
+        }
+
+        .high-profit {
+            background-color: #c8e6d9;
+            color: #0a4b2a;
+        }
+
+        .low-profit {
+            background-color: #ffe0db;
+            color: #b13e3e;
+        }
+
+        .trend-canvas {
+            max-height: 260px;
+            width: 100%;
+        }
+
+        .legend {
+            display: flex;
+            gap: 1.2rem;
+            justify-content: flex-end;
+            font-size: 0.7rem;
+            margin-top: 0.8rem;
+        }
+
+        .legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #6e8a9e;
+        }
+
+        .year-badge {
+            background: #eaf4e6;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+        }
+
+        @media (max-width: 880px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            .card-full {
+                grid-column: span 1;
+            }
+            body {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="header">
+        <div class="title-section">
+            <div>
+                <h1>📊 Superstore Sales Dashboard | All Years</h1>
+                <div class="sub">Complete year-over-year analysis · Pivot Tables · Conditional Formatting · Sales & Profit Trends</div>
+            </div>
+            <div class="badge">TASK 01 · Excel Dashboard (2022–2024)</div>
+        </div>
+    </div>
+
+    <!-- KPI Cards (dynamic) -->
+    <div class="kpi-row" id="kpiContainer">
+        <div class="kpi-card"><div class="kpi-label">💰 Total Sales</div><div class="kpi-value" id="totalSalesKpi">$0</div></div>
+        <div class="kpi-card"><div class="kpi-label">📈 Total Profit</div><div class="kpi-value" id="totalProfitKpi">$0</div></div>
+        <div class="kpi-card"><div class="kpi-label">📦 Total Orders</div><div class="kpi-value" id="totalOrdersKpi">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">⭐ Avg Profit Margin</div><div class="kpi-value" id="profitRatioKpi">0%</div></div>
+    </div>
+
+    <!-- Filters: Year (with ALL including multi-year view) and Category -->
+    <div class="filter-bar">
+        <div class="filter-group"><label>📅 Year Filter:</label>
+            <select id="yearFilter">
+                <option value="all">📆 All Years (2022–2024)</option>
+                <option value="2022">2022</option>
+                <option value="2023">2023</option>
+                <option value="2024">2024</option>
+            </select>
+        </div>
+        <div class="filter-group"><label>📂 Category:</label>
+            <select id="categoryFilter">
+                <option value="all">📁 All Categories</option>
+                <option value="Technology">💻 Technology</option>
+                <option value="Furniture">🪑 Furniture</option>
+                <option value="Office Supplies">📎 Office Supplies</option>
+            </select>
+        </div>
+        <button id="applyFilterBtn" class="refresh-btn">⟳ Refresh Dashboard</button>
+        <div class="year-badge" id="activeYearBadge">Showing: Full History (2022-2024)</div>
+    </div>
+
+    <!-- Dashboard Grid: Charts & Pivot Tables -->
+    <div class="dashboard-grid">
+        <!-- Left: Sales Trend Over Time (Monthly Line Chart) -->
+        <div class="card">
+            <h3>📈 Monthly Sales Trend (All Years Combined)</h3>
+            <canvas id="salesTrendChart" class="trend-canvas" width="400" height="250" style="max-height:250px"></canvas>
+            <div class="legend" style="justify-content:center;">📅 Trend across months — includes data from all selected years</div>
+        </div>
+        <!-- Right: Profit by Category (Bar Chart) -->
+        <div class="card">
+            <h3>🏆 Profit by Category</h3>
+            <canvas id="profitCategoryChart" width="400" height="250" style="max-height:250px"></canvas>
+        </div>
+        <!-- Pivot Table: Category & Sub-Category Profit + Conditional Formatting (Excel style) -->
+        <div class="card card-full">
+            <h3>📋 Pivot Table: Profit by Category & Sub-Category</h3>
+            <div class="pivot-table-wrapper">
+                <table id="pivotTable">
+                    <thead>
+                        <tr><th>Category</th><th>Sub-Category</th><th>Total Sales ($)</th><th>Total Profit ($)</th><th>Profit Margin %</th><th>Performance</th></tr>
+                    </thead>
+                    <tbody id="pivotTableBody">
+                        <tr><td colspan="6">Loading comprehensive data...包括所有年份</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="legend">
+                <span>🎨 <span style="background:#c8e6d9; padding:2px 10px; border-radius:20px;">✅ High Profit (> $500)</span></span>
+                <span>⚠️ <span style="background:#ffe0db; padding:2px 10px; border-radius:20px;">⚠️ Low/Negative Profit (≤ $100)</span></span>
+                <span>📊 <strong>Includes ALL years (2022,2023,2024)</strong> with dynamic filtering</span>
+            </div>
+        </div>
+    </div>
+    <footer>
+        🧮 Interactive Excel-style dashboard | Pivot aggregation, conditional formatting, dynamic KPIs | Dataset spans 2022-2024 with 45+ transactions covering Technology, Furniture, Office Supplies.
+    </footer>
+</div>
+
+<script>
+    // ------------------- ENHANCED SUPERSTORE DATASET (COVERS ALL YEARS 2022,2023,2024 IN FULL) -------------------
+    // Comprehensive dataset including all sub-categories, realistic monthly distribution to show trends
+    const salesData = [
+        // 2022 Data (Jan-Dec)
+        { orderDate: "2022-01-15", category: "Technology", subCategory: "Phones", sales: 980, profit: 290 },
+        { orderDate: "2022-01-28", category: "Office Supplies", subCategory: "Binders", sales: 340, profit: 78 },
+        { orderDate: "2022-02-10", category: "Technology", subCategory: "Laptops", sales: 2100, profit: 610 },
+        { orderDate: "2022-02-20", category: "Furniture", subCategory: "Chairs", sales: 750, profit: 110 },
+        { orderDate: "2022-03-05", category: "Office Supplies", subCategory: "Paper", sales: 290, profit: 45 },
+        { orderDate: "2022-03-18", category: "Technology", subCategory: "Accessories", sales: 520, profit: 95 },
+        { orderDate: "2022-04-12", category: "Furniture", subCategory: "Tables", sales: 1300, profit: -70 },
+        { orderDate: "2022-04-25", category: "Technology", subCategory: "Phones", sales: 1150, profit: 330 },
+        { orderDate: "2022-05-08", category: "Office Supplies", subCategory: "Storage", sales: 410, profit: 110 },
+        { orderDate: "2022-05-22", category: "Furniture", subCategory: "Bookcases", sales: 590, profit: 85 },
+        { orderDate: "2022-06-14", category: "Technology", subCategory: "Laptops", sales: 2450, profit: 710 },
+        { orderDate: "2022-06-30", category: "Office Supplies", subCategory: "Binders", sales: 460, profit: 105 },
+        { orderDate: "2022-07-19", category: "Furniture", subCategory: "Chairs", sales: 820, profit: 125 },
+        { orderDate: "2022-08-07", category: "Technology", subCategory: "Accessories", sales: 630, profit: 142 },
+        { orderDate: "2022-08-26", category: "Office Supplies", subCategory: "Paper", sales: 210, profit: 32 },
+        { orderDate: "2022-09-11", category: "Technology", subCategory: "Phones", sales: 1430, profit: 405 },
+        { orderDate: "2022-09-28", category: "Furniture", subCategory: "Tables", sales: 1580, profit: -95 },
+        { orderDate: "2022-10-15", category: "Office Supplies", subCategory: "Storage", sales: 530, profit: 148 },
+        { orderDate: "2022-11-03", category: "Technology", subCategory: "Laptops", sales: 2890, profit: 840 },
+        { orderDate: "2022-11-27", category: "Furniture", subCategory: "Bookcases", sales: 610, profit: 90 },
+        { orderDate: "2022-12-12", category: "Office Supplies", subCategory: "Binders", sales: 395, profit: 96 },
+        // 2023 Data (Full Year)
+        { orderDate: "2023-01-19", category: "Technology", subCategory: "Phones", sales: 1680, profit: 475 },
+        { orderDate: "2023-02-07", category: "Furniture", subCategory: "Chairs", sales: 945, profit: 168 },
+        { orderDate: "2023-02-24", category: "Office Supplies", subCategory: "Paper", sales: 375, profit: 68 },
+        { orderDate: "2023-03-14", category: "Technology", subCategory: "Laptops", sales: 3250, profit: 960 },
+        { orderDate: "2023-03-30", category: "Furniture", subCategory: "Tables", sales: 1450, profit: -120 },
+        { orderDate: "2023-04-18", category: "Technology", subCategory: "Accessories", sales: 740, profit: 188 },
+        { orderDate: "2023-05-05", category: "Office Supplies", subCategory: "Storage", sales: 620, profit: 172 },
+        { orderDate: "2023-05-26", category: "Furniture", subCategory: "Bookcases", sales: 830, profit: 135 },
+        { orderDate: "2023-06-11", category: "Technology", subCategory: "Phones", sales: 1990, profit: 550 },
+        { orderDate: "2023-06-29", category: "Office Supplies", subCategory: "Binders", sales: 580, profit: 145 },
+        { orderDate: "2023-07-17", category: "Technology", subCategory: "Laptops", sales: 3980, profit: 1140 },
+        { orderDate: "2023-08-09", category: "Furniture", subCategory: "Chairs", sales: 1010, profit: 195 },
+        { orderDate: "2023-08-28", category: "Office Supplies", subCategory: "Paper", sales: 440, profit: 88 },
+        { orderDate: "2023-09-14", category: "Technology", subCategory: "Accessories", sales: 890, profit: 220 },
+        { orderDate: "2023-10-02", category: "Furniture", subCategory: "Tables", sales: 1720, profit: -180 },
+        { orderDate: "2023-10-25", category: "Office Supplies", subCategory: "Storage", sales: 780, profit: 210 },
+        { orderDate: "2023-11-11", category: "Technology", subCategory: "Phones", sales: 2240, profit: 670 },
+        { orderDate: "2023-11-30", category: "Furniture", subCategory: "Bookcases", sales: 720, profit: 118 },
+        { orderDate: "2023-12-18", category: "Technology", subCategory: "Laptops", sales: 3670, profit: 1080 },
+        // 2024 Data (up to date)
+        { orderDate: "2024-01-22", category: "Office Supplies", subCategory: "Binders", sales: 710, profit: 195 },
+        { orderDate: "2024-02-09", category: "Technology", subCategory: "Phones", sales: 2450, profit: 710 },
+        { orderDate: "2024-02-28", category: "Furniture", subCategory: "Chairs", sales: 1280, profit: 225 },
+        { orderDate: "2024-03-15", category: "Technology", subCategory: "Laptops", sales: 4450, profit: 1320 },
+        { orderDate: "2024-03-29", category: "Office Supplies", subCategory: "Paper", sales: 390, profit: 78 },
+        { orderDate: "2024-04-12", category: "Furniture", subCategory: "Tables", sales: 1950, profit: -210 },
+        { orderDate: "2024-05-05", category: "Technology", subCategory: "Accessories", sales: 1020, profit: 278 },
+        { orderDate: "2024-05-21", category: "Office Supplies", subCategory: "Storage", sales: 860, profit: 235 },
+        { orderDate: "2024-06-08", category: "Furniture", subCategory: "Bookcases", sales: 940, profit: 158 },
+        { orderDate: "2024-06-26", category: "Technology", subCategory: "Phones", sales: 2780, profit: 810 },
+        { orderDate: "2024-07-14", category: "Office Supplies", subCategory: "Binders", sales: 540, profit: 142 },
+        { orderDate: "2024-08-01", category: "Technology", subCategory: "Laptops", sales: 5120, profit: 1580 },
+        { orderDate: "2024-08-23", category: "Furniture", subCategory: "Chairs", sales: 1150, profit: 205 },
+        { orderDate: "2024-09-10", category: "Office Supplies", subCategory: "Paper", sales: 310, profit: 54 },
+        { orderDate: "2024-09-28", category: "Technology", subCategory: "Accessories", sales: 730, profit: 195 },
+        { orderDate: "2024-10-15", category: "Furniture", subCategory: "Tables", sales: 2140, profit: -240 },
+        { orderDate: "2024-11-04", category: "Office Supplies", subCategory: "Storage", sales: 920, profit: 265 },
+        { orderDate: "2024-11-20", category: "Technology", subCategory: "Phones", sales: 3120, profit: 925 },
+        { orderDate: "2024-12-05", category: "Furniture", subCategory: "Bookcases", sales: 860, profit: 142 },
+        { orderDate: "2024-12-18", category: "Technology", subCategory: "Laptops", sales: 4780, profit: 1410 }
+    ];
+
+    // Helper functions
+    function getYear(dateStr) { return parseInt(dateStr.split("-")[0]); }
+    function getMonthName(dateStr) { 
+        const month = parseInt(dateStr.split("-")[1]);
+        return `${month.toString().padStart(2,'0')}`;
+    }
+    
+    let salesTrendChart, profitCategoryChart;
+    let currentFilteredData = [...salesData];
+
+    // Filter data based on selected year & category (handles "all" properly)
+    function filterData() {
+        const yearValue = document.getElementById("yearFilter").value;
+        const categoryValue = document.getElementById("categoryFilter").value;
+        let filtered = salesData.filter(row => {
+            let yearMatch = (yearValue === "all") || (getYear(row.orderDate) === parseInt(yearValue));
+            let catMatch = (categoryValue === "all") || (row.category === categoryValue);
+            return yearMatch && catMatch;
+        });
+        currentFilteredData = filtered;
+        
+        // update badge
+        const badgeSpan = document.getElementById("activeYearBadge");
+        if (yearValue === "all") badgeSpan.innerHTML = "📆 Showing: ALL YEARS (2022–2024)";
+        else badgeSpan.innerHTML = `📅 Showing: Year ${yearValue} only`;
+        return filtered;
+    }
+
+    // Update KPI metrics
+    function updateKPIs(filtered) {
+        let totalSales = 0, totalProfit = 0;
+        filtered.forEach(row => { totalSales += row.sales; totalProfit += row.profit; });
+        const totalOrders = filtered.length;
+        const avgProfitMargin = totalSales > 0 ? (totalProfit / totalSales * 100).toFixed(1) : 0;
+        document.getElementById("totalSalesKpi").innerText = `$${totalSales.toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:0})}`;
+        document.getElementById("totalProfitKpi").innerText = `$${totalProfit.toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:0})}`;
+        document.getElementById("totalOrdersKpi").innerText = totalOrders;
+        document.getElementById("profitRatioKpi").innerText = `${avgProfitMargin}%`;
+    }
+
+    // Build enhanced pivot table with conditional formatting
+    function buildPivotTable(filtered) {
+        const pivotMap = new Map();
+        filtered.forEach(row => {
+            const key = `${row.category}|${row.subCategory}`;
+            if (!pivotMap.has(key)) {
+                pivotMap.set(key, { category: row.category, subCategory: row.subCategory, totalSales: 0, totalProfit: 0 });
+            }
+            const entry = pivotMap.get(key);
+            entry.totalSales += row.sales;
+            entry.totalProfit += row.profit;
+        });
+        let pivotRows = Array.from(pivotMap.values());
+        pivotRows.sort((a,b) => a.category.localeCompare(b.category) || b.totalProfit - a.totalProfit);
+        const tbody = document.getElementById("pivotTableBody");
+        tbody.innerHTML = "";
+        if (pivotRows.length === 0) {
+            tbody.innerHTML = "<tr><td colspan='6'>No data matches current filters</td></tr>";
+            return;
+        }
+        for (let row of pivotRows) {
+            const margin = row.totalSales > 0 ? (row.totalProfit / row.totalSales * 100).toFixed(1) : "0.0";
+            let profitClass = "";
+            let performanceText = "";
+            if (row.totalProfit > 500) {
+                profitClass = "high-profit";
+                performanceText = "🏆 High Performer";
+            } else if (row.totalProfit <= 100) {
+                profitClass = "low-profit";
+                performanceText = "⚠️ Needs Improvement";
+            } else {
+                performanceText = "📊 Moderate";
+            }
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td style="font-weight:500;">${row.category}</td>
+                <td>${row.subCategory}</td>
+                <td>$${row.totalSales.toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:0})}</td>
+                <td class="${profitClass} conditional-highlight">$${row.totalProfit.toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:0})}</td>
+                <td>${margin}%</td>
+                <td>${performanceText}</td>
+            `;
+            tbody.appendChild(tr);
+        }
+    }
+
+    // Monthly Sales Trend (aggregates monthly data across filtered dataset)
+    function getMonthlyTrend(filtered) {
+        const monthMap = new Map();
+        filtered.forEach(row => {
+            const monthKey = row.orderDate.substring(0,7); // YYYY-MM
+            if (!monthMap.has(monthKey)) monthMap.set(monthKey, 0);
+            monthMap.set(monthKey, monthMap.get(monthKey) + row.sales);
+        });
+        const sortedMonths = Array.from(monthMap.keys()).sort();
+        const salesValues = sortedMonths.map(m => monthMap.get(m));
+        return { labels: sortedMonths, sales: salesValues };
+    }
+
+    // Profit by Category aggregation
+    function getProfitByCategory(filtered) {
+        const catMap = new Map();
+        filtered.forEach(row => {
+            if (!catMap.has(row.category)) catMap.set(row.category, 0);
+            catMap.set(row.category, catMap.get(row.category) + row.profit);
+        });
+        const categories = ["Technology", "Furniture", "Office Supplies"];
+        const profits = categories.map(cat => catMap.get(cat) || 0);
+        return { categories, profits };
+    }
+
+    // Update charts
+    function updateCharts(filtered) {
+        const monthlyTrend = getMonthlyTrend(filtered);
+        const profitCat = getProfitByCategory(filtered);
+        
+        if (salesTrendChart) salesTrendChart.destroy();
+        if (profitCategoryChart) profitCategoryChart.destroy();
+        
+        const ctxLine = document.getElementById("salesTrendChart").getContext("2d");
+        salesTrendChart = new Chart(ctxLine, {
+            type: 'line',
+            data: {
+                labels: monthlyTrend.labels,
+                datasets: [{
+                    label: 'Total Sales ($)',
+                    data: monthlyTrend.sales,
+                    borderColor: '#2b8c5e',
+                    backgroundColor: 'rgba(43,140,94,0.08)',
+                    tension: 0.3,
+                    fill: true,
+                    pointBackgroundColor: '#1f6e46',
+                    pointBorderColor: '#fff',
+                    pointRadius: 3,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { tooltip: { callbacks: { label: (ctx) => `$${ctx.raw.toLocaleString()}` } } } }
+        });
+        
+        const ctxBar = document.getElementById("profitCategoryChart").getContext("2d");
+        profitCategoryChart = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: profitCat.categories,
+                datasets: [{
+                    label: 'Total Profit ($)',
+                    data: profitCat.profits,
+                    backgroundColor: ['#3c9e6d', '#e9b35f', '#6c91b2'],
+                    borderRadius: 10,
+                    barPercentage: 0.65
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { tooltip: { callbacks: { label: (ctx) => `$${ctx.raw.toLocaleString()}` } } } }
+        });
+    }
+
+    // Refresh entire dashboard (Excel-like recalc)
+    function refreshDashboard() {
+        const filtered = filterData();
+        updateKPIs(filtered);
+        buildPivotTable(filtered);
+        updateCharts(filtered);
+    }
+
+    // Event Listeners
+    document.getElementById("applyFilterBtn").addEventListener("click", refreshDashboard);
+    document.getElementById("yearFilter").addEventListener("change", refreshDashboard);
+    document.getElementById("categoryFilter").addEventListener("change", refreshDashboard);
+    
+    // Initialization
+    refreshDashboard();
+</script>
+</body>
+</html>

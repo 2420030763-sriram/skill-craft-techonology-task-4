@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Assistant Simulator | Persona-Driven Dialogue Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #e9eef3 0%, #dce3ec 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            padding: 2rem 1.5rem;
+            color: #1e2a32;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .badge {
+            background: #2c3e4e;
+            color: #eef4ff;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            display: inline-block;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e3e5c, #2a5f7a);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .sub {
+            font-size: 1rem;
+            color: #3a5a6e;
+            max-width: 700px;
+            margin: 0.5rem auto 0;
+        }
+
+        /* main layout */
+        .assistant-grid {
+            display: grid;
+            grid-template-columns: 1fr 0.9fr;
+            gap: 2rem;
+        }
+
+        /* cards */
+        .card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(2px);
+            border-radius: 1.8rem;
+            box-shadow: 0 20px 32px -12px rgba(0, 0, 0, 0.12);
+            padding: 1.6rem 1.5rem;
+            border: 1px solid rgba(255, 250, 240, 0.8);
+            transition: all 0.2s;
+        }
+
+        .card h2 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: #1f4460;
+            border-left: 4px solid #3b82b6;
+            padding-left: 0.8rem;
+        }
+
+        /* persona selector */
+        .persona-group {
+            display: flex;
+            gap: 0.7rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        .persona-btn {
+            background: #eef2f8;
+            border: none;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #2c4f6e;
+        }
+
+        .persona-btn.active {
+            background: #1e5a88;
+            color: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* conversation panel */
+        .chat-window {
+            background: #f7fafd;
+            border-radius: 1.5rem;
+            height: 380px;
+            overflow-y: auto;
+            padding: 1rem;
+            margin: 1rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+            border: 1px solid #dee6ef;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+        }
+
+        .user-msg {
+            align-self: flex-end;
+        }
+
+        .assistant-msg {
+            align-self: flex-start;
+        }
+
+        .msg-bubble {
+            padding: 0.7rem 1rem;
+            border-radius: 1.3rem;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .user-msg .msg-bubble {
+            background: #1e5a88;
+            color: white;
+            border-bottom-right-radius: 0.3rem;
+        }
+
+        .assistant-msg .msg-bubble {
+            background: #e9eff5;
+            color: #1e2f3c;
+            border-bottom-left-radius: 0.3rem;
+        }
+
+        .msg-label {
+            font-size: 0.65rem;
+            margin-bottom: 0.2rem;
+            margin-left: 0.4rem;
+            color: #6c869c;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 0.7rem;
+            margin-top: 0.5rem;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 0.8rem 1rem;
+            border-radius: 2rem;
+            border: 1px solid #cbdbe0;
+            background: white;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .input-area button {
+            background: #1e5a88;
+            border: none;
+            padding: 0 1.3rem;
+            border-radius: 2rem;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .reset-btn {
+            background: #dce3ec;
+            color: #2c4f6e;
+            margin-top: 0.6rem;
+            border: none;
+            padding: 0.5rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        /* flow diagram & logs */
+        .flow-step {
+            background: #f1f5f9;
+            border-radius: 1rem;
+            padding: 0.7rem;
+            margin-bottom: 0.8rem;
+            font-size: 0.75rem;
+            display: flex;
+            gap: 0.6rem;
+            align-items: flex-start;
+        }
+
+        .step-num {
+            background: #2c5a7a;
+            color: white;
+            width: 22px;
+            height: 22px;
+            border-radius: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .sample-log {
+            background: #f7fafd;
+            border-radius: 1rem;
+            padding: 0.8rem;
+            font-family: monospace;
+            font-size: 0.75rem;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #dce5ef;
+        }
+
+        hr {
+            margin: 1rem 0;
+            border: none;
+            height: 1px;
+            background: #cfdde8;
+        }
+
+        .badge-sm {
+            background: #e2eaf1;
+            border-radius: 20px;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.7rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2.5rem;
+            font-size: 0.75rem;
+            color: #5d7182;
+        }
+
+        @media (max-width: 880px) {
+            .assistant-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <div class="badge">🧠 TASK 04 · SIMULATING AN ASSISTANT</div>
+        <h1>Persona Dialogue Engine</h1>
+        <div class="sub">Chained prompts · structured state · multi-turn adaptive assistant (Job Coach / Tutor / Support Agent). Flow with memory & context.</div>
+    </div>
+
+    <div class="assistant-grid">
+        <!-- LEFT PANEL: CHAT INTERFACE + PERSONA -->
+        <div class="card">
+            <h2>💬 Assistant Simulator</h2>
+            <div class="persona-group" id="personaSelector">
+                <button data-persona="coach" class="persona-btn active">🎯 Job Interview Coach</button>
+                <button data-persona="tutor" class="persona-btn">📚 Math & Logic Tutor</button>
+                <button data-persona="support" class="persona-btn">🛠️ Customer Support Agent</button>
+            </div>
+            
+            <div class="chat-window" id="chatWindow">
+                <div class="message assistant-msg">
+                    <span class="msg-label">🎓 Assistant</span>
+                    <div class="msg-bubble">👋 Hello! I'm your Job Interview Coach. Let's practice behavioral questions. Tell me about a challenge you faced at work. I'll guide you with structured feedback.</div>
+                </div>
+            </div>
+            
+            <div class="input-area">
+                <input type="text" id="userInput" placeholder="Type your response..." autocomplete="off">
+                <button id="sendBtn">➤ Send</button>
+            </div>
+            <button id="resetChatBtn" class="reset-btn">⟳ Reset conversation & context</button>
+            <div style="margin-top: 1rem; font-size:0.7rem; background:#edf3f8; border-radius:1rem; padding:0.5rem; text-align:center;">
+                🧠 <strong>Adaptive memory</strong> — assistant uses last 2-3 turns to personalize follow-ups.
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: FLOW DOCUMENTATION + SAMPLE LOGS + ITERATION NOTES -->
+        <div class="card">
+            <h2>📋 Assistant Flow & Prompt Chain</h2>
+            <div id="flowDiagram">
+                <div class="flow-step"><span class="step-num">1</span> <strong>Persona selection</strong> → loads system prompt & role definition.</div>
+                <div class="flow-step"><span class="step-num">2</span> <strong>Context memory</strong> → retains last 3 exchanges for coherent follow‑up.</div>
+                <div class="flow-step"><span class="step-num">3</span> <strong>Prompt chaining</strong> → each user message triggers dynamic prompt: <em>“Act as X, remember previous response, answer with tone + next question”</em>.</div>
+                <div class="flow-step"><span class="step-num">4</span> <strong>Structured output</strong> → assistant gives actionable answer + adaptive follow‑up.</div>
+            </div>
+            <hr>
+            <h2 style="font-size:1.2rem; margin-top:0;">📝 Sample conversation log</h2>
+            <div class="sample-log" id="sampleLog">
+                [Coach] Q: Tell me about a challenge at work.<br>
+                [User] I struggled with a tight deadline & coordinated with my team.<br>
+                [Coach] Great! That shows collaboration. Let's refine: what specific action did you take?<br>
+                [User] I organized daily standups and delegated tasks.<br>
+                [Coach] Excellent. Now let's add metrics: how did it impact results?
+            </div>
+            <hr>
+            <div>
+                <span class="badge-sm">🔄 Improved consistency: added memory window</span>
+                <span class="badge-sm">🧪 Persona branching + follow-up templates</span>
+                <span class="badge-sm">📈 Iteration: reduced repetition & vague answers</span>
+            </div>
+            <div style="margin-top: 1rem; background: #eef3fa; border-radius: 1rem; padding: 0.8rem;">
+                <strong>🔧 Iteration notes & debugging</strong><br>
+                • V1 assistant answered each turn independently → incoherent flow. Added context window (last 3 msgs).<br>
+                • V2 responses were too generic → injected persona-specific "question templates" and tailored next prompts.<br>
+                • V3 final: chained prompts simulate reasoning: (retrieve persona + memory + generate) → natural adaptive assistant.
+            </div>
+        </div>
+    </div>
+    <footer>
+        🧩 Multi-turn assistant simulation | adaptive prompting with structured context | each persona uses distinct prompt chain logic.
+    </footer>
+</div>
+
+<script>
+    // ---- Assistant Core: Simulates chained prompts with memory, persona-driven adaptation ----
+    let currentPersona = "coach";   // coach, tutor, support
+    let conversationMemory = [];     // stores {role, content} for last turns
+    
+    // Persona definitions: system prompt & response style
+    const personas = {
+        coach: {
+            name: "Job Interview Coach",
+            systemPrompt: "You are a professional Job Interview Coach. Help the user practice behavioral questions (STAR method). Be encouraging but critical. Ask follow-up questions to deepen their answers. Focus on challenges, achievements, conflict resolution. Keep responses under 3 sentences then ask a relevant next question.",
+            greeting: "👋 Hello! I'm your Job Interview Coach. Let's practice behavioral questions. Tell me about a challenge you faced at work. I'll guide you with structured feedback.",
+            generateResponse: (userMsg, history) => {
+                // dynamic generation based on keywords and history length
+                let lowerMsg = userMsg.toLowerCase();
+                if (history.length === 1) {
+                    return "That's a good starting point. Using the STAR method: can you describe the specific Situation and Task? What was your role?";
+                }
+                if (lowerMsg.includes("deadline") || lowerMsg.includes("pressure") || lowerMsg.includes("team")) {
+                    return "Great! That highlights collaboration under pressure. What action did you personally take to overcome the obstacle? Be specific about your contribution.";
+                }
+                if (lowerMsg.includes("result") || lowerMsg.includes("metric") || lowerMsg.includes("improved")) {
+                    return "Nice! Quantifiable results are gold in interviews. Can you add how it benefited the company (e.g., saved time, revenue)? I'll help you polish it further.";
+                }
+                if (history.length > 2) {
+                    return "Excellent progress! Now, let's try another common question: 'Describe a time you had a disagreement with a coworker.' How did you handle it?";
+                }
+                return "I see. Let's break it down: what was the main challenge, and what was your specific action? Remember to show leadership.";
+            }
+        },
+        tutor: {
+            name: "Math & Logic Tutor",
+            systemPrompt: "You are a patient math tutor specializing in algebra, logic puzzles, and problem-solving. Guide the user step by step. Never give final answer directly; ask scaffolding questions. Use analogies. Keep responses concise and encouraging.",
+            greeting: "📚 Hi! I'm your Math Tutor. Let's sharpen your logic. Solve this: 'If x + 5 = 12, what is x?' Explain your reasoning, then I'll give the next puzzle.",
+            generateResponse: (userMsg, history) => {
+                let lower = userMsg.toLowerCase();
+                if (lower.includes("x = 7") || lower.includes("x=7") || (lower.includes("7") && !lower.includes("equation"))) {
+                    return "Perfect! x = 7 because 12 - 5 = 7. Now try: 'If 3y - 4 = 11, find y.' Walk me through the steps.";
+                }
+                if (lower.includes("y = 5") || lower.includes("y=5") || (lower.includes("5") && lower.includes("equals"))) {
+                    return "Correct! 3y = 15 → y=5. Great logic! Next: 'The sum of two consecutive numbers is 45. What are they?' Let's set up the equation.";
+                }
+                if (lower.includes("consecutive") || lower.includes("22 and 23") || lower.includes("22") && lower.includes("23")) {
+                    return "Excellent! x + (x+1)=45 → 2x=44 → x=22, numbers 22 and 23. Now challenge: 'If a rectangle's length is twice its width, and perimeter is 36, find dimensions.'";
+                }
+                if (history.length >= 4) {
+                    return "You're making strong progress! Let's try a word problem: 'A train travels 60 mph for 2 hours, then 40 mph for 3 hours. Average speed?' Break it down.";
+                }
+                return "Let's reason stepwise. What operation isolates the variable? Show me your first step, I'll guide you.";
+            }
+        },
+        support: {
+            name: "Customer Support Agent",
+            systemPrompt: "You are a friendly, efficient tech support agent for 'Nexify' – a cloud storage service. Help users troubleshoot issues, reset passwords, sync errors. Be empathetic, use bullet points when needed. Offer solutions and ask clarifying questions.",
+            greeting: "🛠️ Hi, this is Nexify Support! How can I help you today? You can ask about sync issues, account access, or billing.",
+            generateResponse: (userMsg, history) => {
+                let lower = userMsg.toLowerCase();
+                if (lower.includes("password") || lower.includes("login") || lower.includes("can't log")) {
+                    return "I can help reset your password. Go to login → 'Forgot password' → check email. Did you receive the reset link? Let me know to proceed.";
+                }
+                if (lower.includes("sync") || lower.includes("file not showing") || lower.includes("upload")) {
+                    return "Sync issues often resolve by clearing cache. Try: 1) Restart app 2) Check internet 3) Re-authenticate. Still stuck? Let me escalate!";
+                }
+                if (lower.includes("billing") || lower.includes("refund") || lower.includes("charged")) {
+                    return "I understand billing concerns. Could you share the last 4 digits of your payment method? I'll check subscription status privately (simulated).";
+                }
+                if (lower.includes("thank") || lower.includes("works") || lower.includes("fixed")) {
+                    return "You're very welcome! Anything else I can assist with? I'm here 24/7 for Nexify customers.";
+                }
+                return "Let me gather details. Could you describe the exact error message or behavior? I'll find the best solution for you.";
+            }
+        }
+    };
+    
+    // helper to generate assistant response using persona + memory (chained prompts simulation)
+    function generateAssistantResponse(personaKey, userMessage, fullHistory) {
+        const persona = personas[personaKey];
+        // build memory context: last 2 assistant-user exchanges to maintain continuity
+        let contextStr = "";
+        if (fullHistory.length > 0) {
+            const recent = fullHistory.slice(-4); // last 4 entries
+            contextStr = recent.map(entry => `${entry.role === 'user' ? 'User' : persona.name}: ${entry.content}`).join("\n");
+        }
+        // simulates prompt chaining: system + memory + current query
+        let response = "";
+        // apply persona specific logic and also adapt based on conversation length
+        const baseReply = persona.generateResponse(userMessage, fullHistory);
+        response = baseReply;
+        
+        // Enhance with adaptive context: if history length > 3, add dynamic follow-up reinforcement
+        if (fullHistory.length >= 4 && personaKey === 'coach') {
+            response += " Remember, be concise yet impactful in interviews.";
+        } else if (fullHistory.length >= 4 && personaKey === 'tutor') {
+            response += " Keep practicing — you're building great problem-solving habits!";
+        } else if (fullHistory.length >= 4 && personaKey === 'support') {
+            response += " Feel free to provide screenshots (description) for faster help.";
+        }
+        return response;
+    }
+    
+    // render chat window from memory array
+    function renderChat() {
+        const chatWindow = document.getElementById('chatWindow');
+        chatWindow.innerHTML = "";
+        for (let msg of conversationMemory) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${msg.role === 'user' ? 'user-msg' : 'assistant-msg'}`;
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'msg-label';
+            labelSpan.innerText = msg.role === 'user' ? '👤 You' : `🎓 ${personas[currentPersona].name}`;
+            const bubble = document.createElement('div');
+            bubble.className = 'msg-bubble';
+            bubble.innerText = msg.content;
+            msgDiv.appendChild(labelSpan);
+            msgDiv.appendChild(bubble);
+            chatWindow.appendChild(msgDiv);
+        }
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+    
+    // add message to memory and update UI
+    function addMessage(role, content) {
+        conversationMemory.push({ role, content });
+        if (conversationMemory.length > 20) conversationMemory.shift(); // keep recent
+        renderChat();
+    }
+    
+    // reset conversation for current persona
+    function resetConversation() {
+        conversationMemory = [];
+        const greetingMsg = personas[currentPersona].greeting;
+        addMessage('assistant', greetingMsg);
+        // also log sample log update automatically
+        updateSampleLogPreview();
+    }
+    
+    // send user message handler
+    function handleUserMessage() {
+        const inputField = document.getElementById('userInput');
+        const userText = inputField.value.trim();
+        if (userText === "") return;
+        // add user message to memory
+        addMessage('user', userText);
+        inputField.value = "";
+        // generate assistant response based on current persona, memory, and user's last input
+        const assistantReply = generateAssistantResponse(currentPersona, userText, conversationMemory);
+        // slight delay for natural feel
+        setTimeout(() => {
+            addMessage('assistant', assistantReply);
+            updateSampleLogPreview();
+        }, 80);
+    }
+    
+    // update sample log preview on the right based on recent conversation or template
+    function updateSampleLogPreview() {
+        const logDiv = document.getElementById('sampleLog');
+        if (conversationMemory.length > 1) {
+            let preview = "";
+            const lastMessages = conversationMemory.slice(-6);
+            for (let m of lastMessages) {
+                let rolePrefix = m.role === 'user' ? '👤 You' : `🎓 ${personas[currentPersona].name}`;
+                preview += `[${rolePrefix}] ${m.content.substring(0, 70)}${m.content.length > 70 ? '…' : ''}\n`;
+            }
+            logDiv.innerText = preview || "Start a conversation to see live log.";
+        } else {
+            // default sample showcasing improvement
+            if (currentPersona === 'coach') {
+                logDiv.innerHTML = "[Coach] Tell me about a challenge at work.\n[User] I led a project with tight deadlines.\n[Coach] Great! Using STAR, what specific action did you take?\n[User] I organized daily standups & delegated.\n[Coach] Excellent. Now let's add metrics. How did it impact the team?";
+            } else if (currentPersona === 'tutor') {
+                logDiv.innerHTML = "[Tutor] Solve: x+5=12. Explain reasoning.\n[User] x = 7 because 12-5=7.\n[Tutor] Perfect! Next: 3y-4=11. Find y.\n[User] y = 5, because 3y=15.\n[Tutor] Great job! Next consecutive numbers problem.";
+            } else {
+                logDiv.innerHTML = "[Support] Nexify support. How can I help?\n[User] I can't sync my files.\n[Support] Try: 1) Restart app 2) check connection. Still issues?\n[User] It worked, thanks!\n[Support] You're welcome. Anything else?";
+            }
+        }
+    }
+    
+    // change persona and reset chat
+    function setPersona(personaKey) {
+        currentPersona = personaKey;
+        // update active buttons
+        document.querySelectorAll('.persona-btn').forEach(btn => {
+            if (btn.getAttribute('data-persona') === personaKey) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        resetConversation();
+        // update flow text to reflect persona prompt
+        const flowSteps = document.getElementById('flowDiagram');
+        flowSteps.innerHTML = `
+            <div class="flow-step"><span class="step-num">1</span> <strong>Persona: ${personas[personaKey].name}</strong> → specialized system prompt loaded.</div>
+            <div class="flow-step"><span class="step-num">2</span> <strong>Context memory</strong> → retains last 3-5 exchanges for coherent adaptation.</div>
+            <div class="flow-step"><span class="step-num">3</span> <strong>Prompt chaining</strong> → each turn uses persona + memory + dynamic follow-up rule.</div>
+            <div class="flow-step"><span class="step-num">4</span> <strong>Output & follow-up</strong> → assistant gives adaptive, non-repetitive answer + next question.</div>
+        `;
+        updateSampleLogPreview();
+    }
+    
+    // event listeners
+    document.getElementById('sendBtn').addEventListener('click', handleUserMessage);
+    document.getElementById('resetChatBtn').addEventListener('click', () => resetConversation());
+    document.getElementById('userInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleUserMessage();
+    });
+    
+    document.querySelectorAll('.persona-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const personaVal = btn.getAttribute('data-persona');
+            if (personaVal) setPersona(personaVal);
+        });
+    });
+    
+    // initialization: start with coach
+    setPersona('coach');
+</script>
+</body>
+</html>

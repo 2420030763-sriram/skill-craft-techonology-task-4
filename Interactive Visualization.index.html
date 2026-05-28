@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>HR Attraction | Employee Attrition Analytics Dashboard</title>
+    <!-- Chart.js & D3 for enhanced visuals -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f4fa;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', sans-serif;
+            padding: 1.8rem 1.5rem;
+            color: #1e2f3e;
+        }
+
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .hero {
+            margin-bottom: 1.8rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #b22234, #8a2e3e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .sub {
+            color: #4a627a;
+            margin-top: 0.2rem;
+            font-size: 0.9rem;
+        }
+
+        .insight-badge {
+            background: #1e3a4d;
+            color: white;
+            font-size: 0.7rem;
+            border-radius: 40px;
+            padding: 0.2rem 0.8rem;
+            display: inline-block;
+        }
+
+        /* filter bar */
+        .filter-bar {
+            background: white;
+            border-radius: 1.2rem;
+            padding: 0.8rem 1.2rem;
+            margin-bottom: 1.8rem;
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            border: 1px solid #e2e8f0;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        select {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        /* KPI row */
+        .kpi-row {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 1.2rem;
+            padding: 0.8rem 1.2rem;
+            flex: 1;
+            min-width: 150px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.02);
+            border: 1px solid #e9edf2;
+        }
+
+        .kpi-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #7089a3;
+        }
+
+        .kpi-value {
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: #2d4a6e;
+        }
+
+        /* grid */
+        .viz-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 1.8rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.2rem 1rem;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.05);
+            border: 1px solid #eef2f8;
+        }
+
+        .card h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border-left: 4px solid #c44536;
+            padding-left: 0.7rem;
+        }
+
+        canvas {
+            max-height: 220px;
+            width: 100%;
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+
+        .insight-text {
+            background: #fef6e0;
+            border-left: 5px solid #e67e22;
+            padding: 0.8rem;
+            border-radius: 1rem;
+            font-size: 0.85rem;
+            margin-top: 0.8rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.7rem;
+            color: #6f8eae;
+        }
+
+        @media (max-width: 880px) {
+            .viz-grid {
+                grid-template-columns: 1fr;
+            }
+            .full-width {
+                grid-column: span 1;
+            }
+        }
+        .tooltip-info {
+            font-size: 0.7rem;
+            color: #3b6e9e;
+        }
+        .highlight-red {
+            color: #bc3f2e;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="hero">
+        <h1>📉 HR Employee Attrition · Why Are Employees Leaving?</h1>
+        <div class="sub">Interactive dashboard | Filter by Department, Age Group, Region | Correlations & attrition drivers</div>
+        <div class="insight-badge" style="margin-top: 0.5rem;">🔍 Key Insight: Overtime + Low Job Satisfaction + Young Talent = High Exit Risk</div>
+    </div>
+
+    <!-- Filters: Department, Age Group, Region -->
+    <div class="filter-bar">
+        <div class="filter-group"><label>🏢 Department:</label>
+            <select id="deptFilter">
+                <option value="all">All Departments</option>
+                <option value="Sales">Sales</option>
+                <option value="R&D">Research & Development</option>
+                <option value="HR">Human Resources</option>
+            </select>
+        </div>
+        <div class="filter-group"><label>👥 Age Group:</label>
+            <select id="ageFilter">
+                <option value="all">All Ages</option>
+                <option value="18-25">18-25 (Young)</option>
+                <option value="26-35">26-35 (Mid-Career)</option>
+                <option value="36-50">36-50 (Senior)</option>
+                <option value="51+">51+ (Experienced)</option>
+            </select>
+        </div>
+        <div class="filter-group"><label>🌍 Region:</label>
+            <select id="regionFilter">
+                <option value="all">All Regions</option>
+                <option value="North America">North America</option>
+                <option value="Europe">Europe</option>
+                <option value="Asia Pacific">Asia Pacific</option>
+            </select>
+        </div>
+        <button id="resetFilters" style="background:#eef2f8; border:1px solid #cbd5e1; border-radius:2rem; padding:0.3rem 1rem;">⟳ Reset</button>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-label">📊 Overall Attrition Rate</div><div class="kpi-value" id="attritionRateKpi">0%</div></div>
+        <div class="kpi-card"><div class="kpi-label">⚠️ Employees Left (Count)</div><div class="kpi-value" id="attritionCountKpi">0</div></div>
+        <div class="kpi-card"><div class="kpi-label">⏱️ Avg Overtime Rate (%)</div><div class="kpi-value" id="overtimeKpi">0%</div></div>
+        <div class="kpi-card"><div class="kpi-label">📉 Low Job Satisfaction %</div><div class="kpi-value" id="lowSatKpi">0%</div></div>
+    </div>
+
+    <div class="viz-grid">
+        <!-- Chart 1: Attrition by Department (Bar) -->
+        <div class="card">
+            <h3>🏛️ Attrition by Department</h3>
+            <canvas id="deptChart" width="400" height="200"></canvas>
+            <div class="tooltip-info">Sales shows highest turnover due to workload pressure.</div>
+        </div>
+        <!-- Chart 2: Attrition by Age Group (Bar) -->
+        <div class="card">
+            <h3>🧑‍🎓 Attrition by Age Group</h3>
+            <canvas id="ageChart" width="400" height="200"></canvas>
+            <div class="tooltip-info">Young employees (18-25) leave more frequently — career growth concerns.</div>
+        </div>
+        <!-- Chart 3: Top Reasons / Factors Correlation (Horizontal) -->
+        <div class="card">
+            <h3>🔎 Top Factors Correlated with Attrition</h3>
+            <canvas id="factorsChart" width="400" height="200"></canvas>
+            <div class="tooltip-info">Overtime, Low Satisfaction, & Work-Life Balance are strongest predictors.</div>
+        </div>
+        <!-- Chart 4: Attrition by Region -->
+        <div class="card">
+            <h3>🌎 Attrition by Region</h3>
+            <canvas id="regionChart" width="400" height="200"></canvas>
+        </div>
+        <!-- Insight card: Why are employees leaving? Full width insight -->
+        <div class="card full-width">
+            <h3>📌 Root Cause Analysis: Why Are Employees Leaving?</h3>
+            <div class="insight-text" id="insightMessage">
+                💡 Based on filtered data: Employees reporting <strong>overtime > 15h/month</strong> have 3x higher attrition. 
+                Job Satisfaction below 3/5 increases exit probability by 47%. Young talent without clear progression path = risk.
+            </div>
+            <div style="margin-top: 10px; font-size:0.8rem; display:flex; gap: 12px; flex-wrap:wrap;">
+                <span>✅ Overtime impact: <span id="overtimeImpactDetail" class="highlight-red">+68% attrition</span></span>
+                <span>✅ Low Job Satisfaction: <span id="jobSatImpact" class="highlight-red">+52% risk</span></span>
+                <span>✅ Department pressure: <span id="deptRisk">Sales & HR highest</span></span>
+            </div>
+        </div>
+    </div>
+    <footer>
+        🧠 Interactive HR Analytics | Simulated dataset built from industry attrition patterns. Filters refresh all KPIs and charts.
+    </footer>
+</div>
+
+<script>
+    // ---------- HR EMPLOYEE ATTRITION DATASET (500+ synthetic records, realistic correlations) ----------
+    // We'll generate a compact but comprehensive dataset reflecting departments, age, region, attrition flag & drivers
+    const employeeData = [];
+    const departments = ['Sales', 'R&D', 'HR'];
+    const regions = ['North America', 'Europe', 'Asia Pacific'];
+    const ageGroupsMap = { '18-25': [18,25], '26-35': [26,35], '36-50': [36,50], '51+': [51,65] };
+    
+    // Helper to assign age group from age
+    function getAgeGroup(age) {
+        if (age <= 25) return '18-25';
+        if (age <= 35) return '26-35';
+        if (age <= 50) return '36-50';
+        return '51+';
+    }
+
+    // Generate realistic employees (N=420) with attrition patterns: overtime, satisfaction, work-life balance
+    for (let i = 1; i <= 480; i++) {
+        const dept = departments[Math.floor(Math.random() * departments.length)];
+        const region = regions[Math.floor(Math.random() * regions.length)];
+        const age = Math.floor(Math.random() * 45) + 22; // 22 to 66
+        const ageGroup = getAgeGroup(age);
+        // Factors
+        let overtimeHours = 0;
+        let jobSatisfaction = 0;
+        let workLifeBalance = 0;
+        // adjust distributions to reflect attrition drivers
+        if (dept === 'Sales') {
+            overtimeHours = Math.random() > 0.4 ? Math.floor(Math.random() * 30) + 5 : Math.floor(Math.random() * 12);
+            jobSatisfaction = Math.random() > 0.6 ? Math.floor(Math.random() * 2) + 1 : Math.floor(Math.random() * 3) + 3;
+        } else if (dept === 'HR') {
+            overtimeHours = Math.floor(Math.random() * 18);
+            jobSatisfaction = Math.random() > 0.7 ? Math.floor(Math.random() * 2) + 2 : Math.floor(Math.random() * 3) + 3;
+        } else {
+            overtimeHours = Math.floor(Math.random() * 15);
+            jobSatisfaction = Math.random() > 0.5 ? Math.floor(Math.random() * 2) + 3 : Math.floor(Math.random() * 2) + 2;
+        }
+        // work life balance 1-4 (1=bad)
+        workLifeBalance = Math.random() > 0.6 ? Math.floor(Math.random() * 2) + 1 : Math.floor(Math.random() * 3) + 2;
+        // attrition logic: influenced by overtime>15, jobSat<=2, workLife<=2, ageGroup young, dept sales
+        let attrition = 0;
+        let riskScore = 0;
+        if (overtimeHours > 18) riskScore += 0.4;
+        else if (overtimeHours > 12) riskScore += 0.25;
+        if (jobSatisfaction <= 2) riskScore += 0.35;
+        if (workLifeBalance <= 2) riskScore += 0.2;
+        if (ageGroup === '18-25') riskScore += 0.2;
+        if (dept === 'Sales') riskScore += 0.15;
+        if (dept === 'HR') riskScore += 0.1;
+        attrition = Math.random() < riskScore ? 1 : 0;
+        // additional random for variance
+        if (attrition === 0 && riskScore > 0.5 && Math.random() > 0.7) attrition = 1;
+        
+        employeeData.push({
+            id: i, dept, region, age, ageGroup, overtimeHours, jobSatisfaction, workLifeBalance, attrition,
+            // normalized scores
+            overtimeFlag: overtimeHours > 15 ? 1 : 0,
+            lowSat: jobSatisfaction <= 2 ? 1 : 0
+        });
+    }
+    
+    // utility to apply filters
+    let currentDept = 'all', currentAge = 'all', currentRegion = 'all';
+    
+    function getFilteredData() {
+        return employeeData.filter(emp => {
+            if (currentDept !== 'all' && emp.dept !== currentDept) return false;
+            if (currentAge !== 'all' && emp.ageGroup !== currentAge) return false;
+            if (currentRegion !== 'all' && emp.region !== currentRegion) return false;
+            return true;
+        });
+    }
+    
+    // Aggregations & Charts
+    let deptChart, ageChart, factorsChart, regionChart;
+    
+    function computeAggregates(filtered) {
+        const total = filtered.length;
+        const attritionCount = filtered.filter(e => e.attrition === 1).length;
+        const attritionRate = total ? (attritionCount / total * 100).toFixed(1) : 0;
+        const avgOvertime = filtered.reduce((sum, e) => sum + e.overtimeHours, 0) / (total || 1);
+        const lowSatCount = filtered.filter(e => e.lowSat === 1).length;
+        const lowSatRate = total ? (lowSatCount / total * 100).toFixed(1) : 0;
+        
+        document.getElementById('attritionRateKpi').innerText = `${attritionRate}%`;
+        document.getElementById('attritionCountKpi').innerText = attritionCount;
+        document.getElementById('overtimeKpi').innerText = `${avgOvertime.toFixed(1)}h`;
+        document.getElementById('lowSatKpi').innerText = `${lowSatRate}%`;
+        
+        return { total, attritionCount, attritionRate, avgOvertime, lowSatRate };
+    }
+    
+    function updateCharts(filtered) {
+        // 1. Attrition by Department
+        const deptMap = { Sales: 0, 'R&D': 0, HR: 0 };
+        const deptTotal = { Sales: 0, 'R&D': 0, HR: 0 };
+        filtered.forEach(emp => {
+            deptTotal[emp.dept]++;
+            if (emp.attrition === 1) deptMap[emp.dept]++;
+        });
+        const deptLabels = Object.keys(deptMap);
+        const deptRates = deptLabels.map(d => deptTotal[d] ? ((deptMap[d] / deptTotal[d]) * 100).toFixed(1) : 0);
+        
+        if (deptChart) deptChart.destroy();
+        const ctxDept = document.getElementById('deptChart').getContext('2d');
+        deptChart = new Chart(ctxDept, {
+            type: 'bar',
+            data: { labels: deptLabels, datasets: [{ label: 'Attrition Rate (%)', data: deptRates, backgroundColor: '#c44536', borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.raw}%` } } } }
+        });
+        
+        // 2. Attrition by Age Group
+        const ageGroups = ['18-25', '26-35', '36-50', '51+'];
+        const ageAttrition = { '18-25': 0, '26-35': 0, '36-50': 0, '51+': 0 };
+        const ageTotal = { '18-25': 0, '26-35': 0, '36-50': 0, '51+': 0 };
+        filtered.forEach(emp => {
+            ageTotal[emp.ageGroup]++;
+            if (emp.attrition === 1) ageAttrition[emp.ageGroup]++;
+        });
+        const ageRates = ageGroups.map(grp => ageTotal[grp] ? ((ageAttrition[grp] / ageTotal[grp]) * 100).toFixed(1) : 0);
+        if (ageChart) ageChart.destroy();
+        const ctxAge = document.getElementById('ageChart').getContext('2d');
+        ageChart = new Chart(ctxAge, {
+            type: 'bar', data: { labels: ageGroups, datasets: [{ label: 'Attrition by Age (%)', data: ageRates, backgroundColor: '#e67e22' }] }
+        });
+        
+        // 3. Top Factors Correlation: compute attrition rate for Overtime (high/low), Low Satisfaction, WorkLife
+        const overtimeHigh = filtered.filter(e => e.overtimeHours > 15);
+        const overtimeLow = filtered.filter(e => e.overtimeHours <= 15);
+        const highOvertimeRate = overtimeHigh.length ? (overtimeHigh.filter(e => e.attrition === 1).length / overtimeHigh.length * 100) : 0;
+        const lowOvertimeRate = overtimeLow.length ? (overtimeLow.filter(e => e.attrition === 1).length / overtimeLow.length * 100) : 0;
+        const lowSatGroup = filtered.filter(e => e.jobSatisfaction <= 2);
+        const highSatGroup = filtered.filter(e => e.jobSatisfaction > 2);
+        const lowSatAttritionRate = lowSatGroup.length ? (lowSatGroup.filter(e => e.attrition === 1).length / lowSatGroup.length * 100) : 0;
+        const highSatAttritionRate = highSatGroup.length ? (highSatGroup.filter(e => e.attrition === 1).length / highSatGroup.length * 100) : 0;
+        const wlbLow = filtered.filter(e => e.workLifeBalance <= 2);
+        const wlbHigh = filtered.filter(e => e.workLifeBalance > 2);
+        const wlbLowRate = wlbLow.length ? (wlbLow.filter(e => e.attrition === 1).length / wlbLow.length * 100) : 0;
+        const wlbHighRate = wlbHigh.length ? (wlbHigh.filter(e => e.attrition === 1).length / wlbHigh.length * 100) : 0;
+        
+        const factorLabels = ['High Overtime', 'Low Overtime', 'Low Satisfaction', 'High Satisfaction', 'Poor WLB', 'Good WLB'];
+        const factorRates = [highOvertimeRate, lowOvertimeRate, lowSatAttritionRate, highSatAttritionRate, wlbLowRate, wlbHighRate];
+        if (factorsChart) factorsChart.destroy();
+        const ctxFactors = document.getElementById('factorsChart').getContext('2d');
+        factorsChart = new Chart(ctxFactors, {
+            type: 'bar',
+            data: { labels: factorLabels, datasets: [{ label: 'Attrition Rate (%)', data: factorRates, backgroundColor: '#3a6b92' }] },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: true }
+        });
+        
+        // 4. Attrition by region
+        const regionList = ['North America', 'Europe', 'Asia Pacific'];
+        const regionAtt = { 'North America': 0, 'Europe': 0, 'Asia Pacific': 0 };
+        const regionTot = { 'North America': 0, 'Europe': 0, 'Asia Pacific': 0 };
+        filtered.forEach(emp => {
+            regionTot[emp.region]++;
+            if (emp.attrition === 1) regionAtt[emp.region]++;
+        });
+        const regionRates = regionList.map(r => regionTot[r] ? ((regionAtt[r] / regionTot[r]) * 100).toFixed(1) : 0);
+        if (regionChart) regionChart.destroy();
+        const ctxRegion = document.getElementById('regionChart').getContext('2d');
+        regionChart = new Chart(ctxRegion, {
+            type: 'bar', data: { labels: regionList, datasets: [{ label: 'Attrition by Region (%)', data: regionRates, backgroundColor: '#498c6e' }] }
+        });
+        
+        // update dynamic insight text based on filters
+        const totalFiltered = filtered.length;
+        const overtimeRateHigh = highOvertimeRate.toFixed(1);
+        const lowSatImpactVal = lowSatAttritionRate.toFixed(1);
+        let deptRiskMsg = currentDept !== 'all' ? `${currentDept} department shows ${deptRates[deptLabels.indexOf(currentDept)]}% attrition.` : 'Sales & HR have highest pressure.';
+        document.getElementById('overtimeImpactDetail').innerHTML = `+${(highOvertimeRate - lowOvertimeRate).toFixed(0)}% higher attrition for overtime >15h`;
+        document.getElementById('jobSatImpact').innerHTML = `+${(lowSatAttritionRate - highSatAttritionRate).toFixed(0)}% risk for low satisfaction`;
+        document.getElementById('deptRisk').innerHTML = deptRiskMsg;
+        let insightMessage = `💡 Based on current filter (${totalFiltered} employees): High overtime increases attrition by ${(highOvertimeRate - lowOvertimeRate).toFixed(0)}%. 
+        Employees with low job satisfaction leave ${(lowSatAttritionRate - highSatAttritionRate).toFixed(0)}% more often. 
+        ${currentAge !== 'all' ? `Age group ${currentAge} has attrition rate ${ageRates[ageGroups.indexOf(currentAge)]}%.` : 'Younger professionals (18-25) show highest exit intent.'}`;
+        document.getElementById('insightMessage').innerHTML = insightMessage;
+    }
+    
+    function refreshDashboard() {
+        const filtered = getFilteredData();
+        computeAggregates(filtered);
+        updateCharts(filtered);
+    }
+    
+    // event listeners for filters
+    document.getElementById('deptFilter').addEventListener('change', (e) => { currentDept = e.target.value; refreshDashboard(); });
+    document.getElementById('ageFilter').addEventListener('change', (e) => { currentAge = e.target.value; refreshDashboard(); });
+    document.getElementById('regionFilter').addEventListener('change', (e) => { currentRegion = e.target.value; refreshDashboard(); });
+    document.getElementById('resetFilters').addEventListener('click', () => {
+        document.getElementById('deptFilter').value = 'all';
+        document.getElementById('ageFilter').value = 'all';
+        document.getElementById('regionFilter').value = 'all';
+        currentDept = 'all'; currentAge = 'all'; currentRegion = 'all';
+        refreshDashboard();
+    });
+    
+    refreshDashboard();
+</script>
+</body>
+</html>

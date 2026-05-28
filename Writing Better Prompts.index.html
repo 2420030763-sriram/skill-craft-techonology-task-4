@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Prompt Engineering Lab · Writing Better Prompts</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f1f4f9;
+            font-family: 'Inter', sans-serif;
+            color: #1a2634;
+            padding: 2rem 1.5rem;
+            line-height: 1.4;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .hero {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .badge {
+            background: #e9eef3;
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            color: #2c5f8a;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1f3e5c, #2b6a9f);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.75rem;
+        }
+
+        .sub {
+            font-size: 1.05rem;
+            color: #4a627a;
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        /* two column layout */
+        .prompt-showcase {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0 3rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+            transition: all 0.2s ease;
+            border: 1px solid #e2edf2;
+        }
+
+        .card-header {
+            padding: 1.2rem 1.5rem;
+            border-bottom: 1px solid #eef2f8;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #fafcff;
+        }
+
+        .card-header i {
+            font-size: 1.8rem;
+        }
+
+        .card-header h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .prompt-area {
+            padding: 1.5rem;
+            background: #ffffff;
+        }
+
+        .original-prompt, .improved-prompt {
+            margin-bottom: 1.8rem;
+        }
+
+        .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #6b8aae;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .prompt-text {
+            background: #f8fafd;
+            padding: 1rem 1.2rem;
+            border-radius: 20px;
+            font-family: 'Space Grotesk', monospace;
+            font-size: 0.9rem;
+            border-left: 4px solid;
+            transition: 0.1s;
+            word-break: break-word;
+        }
+
+        .vague {
+            border-left-color: #d97777;
+            background: #fff8f6;
+        }
+
+        .improved {
+            border-left-color: #48a0b0;
+            background: #f5fbfd;
+        }
+
+        .analysis {
+            background: #f7f9fc;
+            border-radius: 20px;
+            padding: 1rem 1.2rem;
+            margin-top: 1rem;
+            font-size: 0.8rem;
+            color: #2c475e;
+            border: 1px solid #e6edf4;
+        }
+
+        .analysis i {
+            color: #4285b4;
+            margin-right: 6px;
+        }
+
+        .example-compare {
+            background: #eef3fa;
+            border-radius: 24px;
+            padding: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .section-title {
+            font-weight: 700;
+            font-size: 1.3rem;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .comparison-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: space-between;
+        }
+
+        .compare-card {
+            flex: 1;
+            min-width: 240px;
+            background: white;
+            border-radius: 24px;
+            padding: 1.2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+
+        .compare-badge {
+            font-weight: 700;
+            font-size: 0.7rem;
+            background: #e7edf5;
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+        }
+
+        .llm-output {
+            background: #fef7e0;
+            padding: 0.9rem;
+            border-radius: 16px;
+            font-size: 0.8rem;
+            font-style: normal;
+            margin-top: 12px;
+            font-family: monospace;
+        }
+
+        hr {
+            margin: 1rem 0;
+            border: 0;
+            height: 1px;
+            background: linear-gradient(to right, #cbdde9, transparent);
+        }
+
+        .footnote {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.75rem;
+            color: #7c93aa;
+            border-top: 1px solid #dce5ed;
+            padding-top: 1.5rem;
+        }
+
+        @media (max-width: 700px) {
+            body {
+                padding: 1rem;
+            }
+            h1 {
+                font-size: 1.9rem;
+            }
+            .prompt-showcase {
+                gap: 1.2rem;
+            }
+        }
+
+        button.copy-btn {
+            background: none;
+            border: none;
+            float: right;
+            cursor: pointer;
+            color: #6c8fae;
+            font-size: 0.7rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <div class="badge"><i class="fas fa-magic"></i> PROMPT ENGINEERING 101</div>
+        <h1>Writing Better Prompts</h1>
+        <div class="sub">Clarity · Specificity · Tone · Context — Learn how prompt design transforms LLM output. Compare vague vs improved prompts with real analysis.</div>
+    </div>
+
+    <!-- Main 3 improved prompt examples (original vs improved) -->
+    <div class="prompt-showcase">
+        <!-- Prompt 1: Climate change -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-globe-americas" style="color: #4882a2;"></i>
+                <h2>🌡️ Example A · Science Edu</h2>
+            </div>
+            <div class="prompt-area">
+                <div class="original-prompt">
+                    <div class="label"><i class="fas fa-times-circle" style="color:#d97777;"></i> Vague prompt</div>
+                    <div class="prompt-text vague">"Explain climate change."</div>
+                    <div class="analysis"><i class="fas fa-lightbulb"></i> <strong>Issue:</strong> Too broad, no target audience, no format, open-ended. LLM may return a long scientific essay or a vague summary.</div>
+                </div>
+                <div class="improved-prompt">
+                    <div class="label"><i class="fas fa-check-circle" style="color:#48a0b0;"></i> Improved prompt (clarity + specificity + tone)</div>
+                    <div class="prompt-text improved">"Explain climate change in 4 clear bullet points for a 12-year-old student. Use simple analogies, avoid jargon, and keep the tone encouraging and curious. Include one actionable tip about reducing carbon footprint."</div>
+                    <div class="analysis"><i class="fas fa-chart-line"></i> <strong>Why better:</strong> Audience (12yo), format (bullet points), length (4 items), tone (encouraging), action item. LLM output becomes structured, accessible, and engaging.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prompt 2: Social media strategy (business) -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-simple" style="color:#c67b3a;"></i>
+                <h2>📱 Example B · Marketing</h2>
+            </div>
+            <div class="prompt-area">
+                <div class="original-prompt">
+                    <div class="label"><i class="fas fa-times-circle" style="color:#d97777;"></i> Vague prompt</div>
+                    <div class="prompt-text vague">"Give me social media ideas for a coffee shop."</div>
+                    <div class="analysis"><i class="fas fa-lightbulb"></i> <strong>Issue:</strong> Endless generic ideas (post a latte, happy hour). No platform, goal, or target persona.</div>
+                </div>
+                <div class="improved-prompt">
+                    <div class="label"><i class="fas fa-check-circle" style="color:#48a0b0;"></i> Improved prompt (context + constraints)</div>
+                    <div class="prompt-text improved">"Act as a social media strategist. Suggest 5 creative Instagram reel ideas for a local artisan coffee shop. Target audience: Gen Z & young professionals (22–35). Focus on sustainability, behind-the-scenes, and seasonal drinks. Each idea must include a hook, visual concept, and 3 hashtags. Keep tone warm and trendy."</div>
+                    <div class="analysis"><i class="fas fa-chart-line"></i> <strong>Why better:</strong> Role (strategist), platform (Instagram), format (hook+visual+hashtags), audience segmentation, brand pillars. Output is actionable and relevant.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prompt 3: coding & debugging -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-code" style="color:#468b6e;"></i>
+                <h2>🐍 Example C · Code Debug</h2>
+            </div>
+            <div class="prompt-area">
+                <div class="original-prompt">
+                    <div class="label"><i class="fas fa-times-circle" style="color:#d97777;"></i> Vague prompt</div>
+                    <div class="prompt-text vague">"My code doesn't work. Fix it."</div>
+                    <div class="analysis"><i class="fas fa-lightbulb"></i> <strong>Issue:</strong> No code, no error message, no language, no expected behavior. LLM cannot help without context.</div>
+                </div>
+                <div class="improved-prompt">
+                    <div class="label"><i class="fas fa-check-circle" style="color:#48a0b0;"></i> Improved prompt (specific + actionable)</div>
+                    <div class="prompt-text improved">"I'm writing a Python function to calculate Fibonacci numbers recursively, but for n=35 it's extremely slow. Here's my code: [insert code]. Error: no error, but performance issue. Expected: fast computation under 0.5 seconds. Please explain why it’s inefficient and provide an optimized version using memoization. Also explain the fix in beginner-friendly terms."</div>
+                    <div class="analysis"><i class="fas fa-chart-line"></i> <strong>Why better:</strong> Language (Python), problem statement (performance), expected metric, code inclusion, solution type (memoization), and explanation level. LLM gives precise and educational fix.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Illustration + Side by side comparison: "Vague vs Improved" outputs simulated -->
+    <div class="example-compare">
+        <div class="section-title">
+            <i class="fas fa-flask" style="color:#2c7da0;"></i> 
+            <span>🔬 Compare LLM outputs: Vague vs. Specific Prompt</span>
+        </div>
+        <div class="comparison-grid">
+            <div class="compare-card">
+                <div class="compare-badge" style="background:#ffe5e5; color:#b85c5c;">❌ Vague prompt</div>
+                <div class="prompt-text vague" style="background:#fff3f0; font-size:0.8rem;">"Write about remote work."</div>
+                <div class="llm-output" style="background:#fef1e8;">
+                    <i class="fas fa-robot"></i> <strong>LLM output (generic):</strong><br>
+                    "Remote work is a working style that allows professionals to work outside of a traditional office environment. It relies on technology such as video conferencing, cloud tools, and email. Benefits include flexibility and reduced commuting, but it can also cause isolation and blurred boundaries..."
+                    <br><span style="font-size:0.65rem; opacity:0.7;">↳ Too broad, no depth, no focus on specific industry or audience.</span>
+                </div>
+            </div>
+            <div class="compare-card">
+                <div class="compare-badge" style="background:#e3f2ed; color:#2d6a4f;">✨ Improved prompt</div>
+                <div class="prompt-text improved" style="background:#eef6f0; font-size:0.8rem;">"Write a 150-word LinkedIn post for HR leaders about 3 strategies to reduce burnout in distributed teams. Include a data point about productivity and end with a question to boost engagement. Tone: empathetic & professional."</div>
+                <div class="llm-output" style="background:#eafaf1;">
+                    <i class="fas fa-robot"></i> <strong>LLM output (tailored):</strong><br>
+                    "🧠 Are your distributed teams feeling the friction? According to recent research, 67% of remote workers report higher burnout due to asynchronous overload. As HR leaders, we can drive change: 1) Mandatory 'no-meeting Wednesdays', 2) Asynchronous async-first updates, 3) Monthly well-being stipends. How are you protecting your team's energy? #FutureOfWork #HRLeadership"
+                    <br><span style="font-size:0.65rem;">↳ Specific, actionable, goal-oriented, optimized format.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Practical Prompt rewrite table: 3 extra mini examples for better clarity -->
+    <div style="background: white; border-radius: 28px; padding: 1.6rem; margin: 2rem 0; border: 1px solid #dee9f0;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1rem;">
+            <i class="fas fa-pen-fancy" style="font-size: 1.4rem; color: #4f7ea0;"></i>
+            <h3 style="font-weight: 600;">✍️ Prompt Rewrite Lab — Quick Transformation Examples</h3>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 1.2rem;">
+            <!-- Row 1 -->
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: start;">
+                <div style="flex:1; background:#faf6ef; border-radius: 20px; padding: 12px;"><i class="fas fa-comment-slash"></i> <strong>Vague:</strong> "Tell me about AI."<br><span style="font-size:0.7rem;">❌ broad, no constraints.</span></div>
+                <div style="flex:2; background:#eef2fa; border-radius: 20px; padding: 12px;"><i class="fas fa-magic"></i> <strong>Improved:</strong> "Explain artificial intelligence to a 5th grader using the metaphor of a 'digital brain.' Give 3 real-world examples (like Netflix recommendations) and end with a fun question." <span style="font-size:0.7rem;">✅ audience, metaphor, examples, interactive.</span></div>
+            </div>
+            <hr>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between;">
+                <div style="flex:1; background:#faf6ef; border-radius: 20px; padding: 12px;"><i class="fas fa-comment-slash"></i> <strong>Vague:</strong> "Make a workout plan."<br><span style="font-size:0.7rem;">❌ no goal, no equipment, no level.</span></div>
+                <div style="flex:2; background:#eef2fa; border-radius: 20px; padding: 12px;"><i class="fas fa-magic"></i> <strong>Improved:</strong> "Create a 20-minute bodyweight HIIT routine for beginners with knee-friendly options. Include 5 exercises, interval timer (40s work, 20s rest), and a cooldown stretch. Add motivational cues every 2 minutes." <span style="font-size:0.7rem;">✅ duration, restrictions, structure, motivation.</span></div>
+            </div>
+            <hr>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between;">
+                <div style="flex:1; background:#faf6ef; border-radius: 20px; padding: 12px;"><i class="fas fa-comment-slash"></i> <strong>Vague:</strong> "Summarize this article." <span style="font-size:0.7rem;">(no article, no length)</span></div>
+                <div style="flex:2; background:#eef2fa; border-radius: 20px; padding: 12px;"><i class="fas fa-magic"></i> <strong>Improved:</strong> "Summarize the attached NYT article (600 words) into 3 key takeaways for busy entrepreneurs. Maximum 80 words per takeaway. Highlight financial implications and use bullet points." <span style="font-size:0.7rem;">✅ source, length constraint, audience, focus area.</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prompt Engineering summary / takeaway cards -->
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1rem;">
+        <div style="background: #fff7e8; border-radius: 24px; padding: 1rem 1.4rem; flex:1;">
+            <i class="fas fa-bullseye" style="color:#cd7b3b;"></i> <strong>🎯 CLARITY</strong><br>
+            <span style="font-size:0.75rem;">Define format, length, tone, audience. Avoid open-ended questions.</span>
+        </div>
+        <div style="background: #e3f2f5; border-radius: 24px; padding: 1rem 1.4rem; flex:1;">
+            <i class="fas fa-layer-group" style="color:#2c7a5e;"></i> <strong>📋 SPECIFICITY</strong><br>
+            <span style="font-size:0.75rem;">Include constraints (role, examples, pain points, desired output structure).</span>
+        </div>
+        <div style="background: #f0eef9; border-radius: 24px; padding: 1rem 1.4rem; flex:1;">
+            <i class="fas fa-comment-dots" style="color:#7066b3;"></i> <strong>🎭 TONE & CONTEXT</strong><br>
+            <span style="font-size:0.75rem;">“Explain like I’m 10”, “professional email”, “enthusiastic guide” → shapes voice.</span>
+        </div>
+    </div>
+
+    <!-- Interactive prompt editing widget (bonus) -->
+    <div style="margin-top: 2rem; background: linear-gradient(115deg, #ffffff 0%, #fefaf5 100%); border-radius: 32px; padding: 1.6rem; border: 1px solid #e2e9f0;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between;">
+            <div>
+                <i class="fas fa-keyboard" style="font-size: 1.6rem; color: #3e7b91;"></i>
+                <h3 style="display: inline-block; margin-left: 8px; font-weight: 600;">🧪 Try your own rewrite (interactive demo)</h3>
+            </div>
+        </div>
+        <div style="margin-top: 1rem;">
+            <div style="background: #eef2f7; padding: 1rem; border-radius: 24px;">
+                <label style="font-weight: 600; font-size:0.85rem;"><i class="fas fa-quote-left"></i> Vague prompt example</label>
+                <div style="background: #fff2e6; padding: 0.8rem; border-radius: 20px; margin: 10px 0; font-family: monospace;">"Give me tips to be more productive."</div>
+                <label style="font-weight: 600; font-size:0.85rem;">✏️ Your improved version (add clarity/specificity/tone)</label>
+                <textarea id="improvedInput" rows="2" style="width:100%; margin-top: 8px; padding: 12px; border-radius: 20px; border: 1px solid #cbdae9; background: white; font-family: 'Inter', monospace;" placeholder="Example: 'List 5 science-backed productivity tips for remote developers who struggle with distractions. Include one Pomodoro technique variant and a quick morning routine under 10 minutes. Keep tone direct and practical.'"></textarea>
+                <button id="analyzeBtn" style="margin-top: 12px; background: #2c5f8a; border: none; padding: 8px 20px; border-radius: 40px; color: white; font-weight: 500; cursor: pointer;"><i class="fas fa-arrow-right"></i> Simulate LLM improvement analysis</button>
+                <div id="simulatedAnalysis" style="margin-top: 16px; background: #f4f9fe; border-radius: 20px; padding: 1rem; font-size: 0.85rem; border-left: 4px solid #4882a2; display: none;">
+                    <i class="fas fa-robot"></i> <strong>Why this improved version works:</strong> <span id="feedbackText"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footnote">
+        <i class="fas fa-graduation-cap"></i> Key takeaway: Small changes in prompt engineering → massive differences in relevance, precision, and usefulness. Always define audience, format, tone, and context.
+    </div>
+</div>
+
+<script>
+    // simple interactive analysis for the demo
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const improvedInput = document.getElementById('improvedInput');
+    const simulatedAnalysisDiv = document.getElementById('simulatedAnalysis');
+    const feedbackSpan = document.getElementById('feedbackText');
+
+    analyzeBtn.addEventListener('click', () => {
+        let userPrompt = improvedInput.value.trim();
+        if (userPrompt === "") {
+            userPrompt = "5 remote work focus strategies, limit distractions, time-block templates";
+        }
+        // build intelligent feedback based on keywords present in user prompt
+        let feedback = "";
+        let hasAudience = /student|beginner|expert|developer|manager|gen z|professional|kids|adult|designer|remote/i.test(userPrompt);
+        let hasFormat = /bullet|list|steps|paragraph|table|numbered|outline|template/i.test(userPrompt);
+        let hasTone = /friendly|professional|encouraging|casual|empathetic|direct|fun|strict|motivational/i.test(userPrompt);
+        let hasContext = /example|specific|scenario|topic|problem|goal|platform|role|audience/i.test(userPrompt);
+        
+        if (hasAudience) feedback += "🎯 Defines clear target audience. ";
+        else feedback += "⚠️ Consider adding a specific audience (e.g., 'for college students', 'for small business owners'). ";
+        
+        if (hasFormat) feedback += "📋 Includes format/structure constraint (bullet points, list, etc.). ";
+        else feedback += "📌 Add output structure (e.g., '3 bullet points', 'a short table') to improve clarity. ";
+        
+        if (hasTone) feedback += "🎭 Specifies tone, which shapes language & engagement. ";
+        else feedback += "🗣️ Add tone direction (e.g., 'enthusiastic', 'professional yet warm'). ";
+        
+        if (hasContext) feedback += "🔍 Provides rich context or constraints, making output relevant. ";
+        else feedback += "💡 More context (goal, use case, examples) will drastically boost specificity. ";
+        
+        if (!hasAudience && !hasFormat && !hasTone && !hasContext) {
+            feedback = "Your improved prompt still lacks specificity. Try adding: WHO is it for? (audience), WHAT structure? (list/paragraph), and TONE (friendly/formal). Example: 'Explain time blocking in 4 simple steps for busy parents. Keep tone encouraging.'";
+        } else {
+            feedback = "🌟 Great start! " + feedback + " Compared to the vague original 'Give me tips to be more productive', your version will produce a focused, actionable response tailored to real needs.";
+        }
+        
+        feedbackSpan.innerText = feedback;
+        simulatedAnalysisDiv.style.display = "block";
+    });
+    
+    // optional: initial demo hint load placeholder
+    improvedInput.placeholder = 'Example: "List 5 actionable productivity tips for university students who struggle with procrastination. Include a weekly template and focus on digital minimalism. Tone: supportive & concise."';
+</script>
+
+</body>
+</html>
